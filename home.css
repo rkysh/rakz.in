@@ -1,8 +1,9 @@
 :root {
     color-scheme: dark;
-    --background: #14141b;
-    --ink: #f7f4ec;
-    --blue: #a5b2ff;
+    --background: #151516;
+    --ink: #f9f2e6;
+    --muted: #e2d9cc;
+    --accent: #ffc383;
     background: var(--background);
     color: var(--ink);
     font-family: system-ui, sans-serif;
@@ -14,25 +15,26 @@ body {
     min-height: 100vh;
     min-height: 100svh;
     margin: 0;
+    background: radial-gradient(ellipse at 72% 60%, #282523, var(--background) 68%);
 }
 
 main {
     box-sizing: border-box;
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.24fr);
     align-items: center;
-    gap: clamp(1.75rem, 5vw, 5rem);
-    width: min(100%, 82rem);
+    gap: clamp(1rem, 2.8vw, 2.75rem);
+    width: min(100%, 91rem);
     margin-inline: auto;
-    padding: clamp(1.25rem, 6vw, 6rem);
+    padding: clamp(1.25rem, 5.5vw, 5rem);
 }
 
 h1 {
     margin: 0;
-    font-size: clamp(3.75rem, 8.1vw, 8rem);
-    font-weight: 850;
-    line-height: 0.92;
-    letter-spacing: -0.085em;
+    font-size: clamp(3rem, 7.2vw, 7rem);
+    font-weight: 750;
+    letter-spacing: -0.078em;
+    line-height: 0.96;
     overflow-wrap: anywhere;
 }
 
@@ -41,113 +43,93 @@ h1 span {
 }
 
 p {
-    display: flex;
-    align-items: baseline;
-    gap: 0.75rem;
-    margin: 1.75rem 0 2.25rem;
-    color: #d8d5e2;
-    font: 500 clamp(0.875rem, 1.4vw, 1.125rem) / 1.5 ui-monospace, monospace;
-}
-
-p::before {
-    align-self: center;
-    flex: 0 0 1rem;
-    height: 2px;
-    background: var(--blue);
-    content: "";
+    margin: clamp(1rem, 2vw, 1.6rem) 0 clamp(1.65rem, 3.4vw, 2.75rem);
+    color: var(--muted);
+    font: 500 clamp(0.875rem, 1.55vw, 1.375rem) / 1.5 ui-monospace, monospace;
+    overflow-wrap: anywhere;
 }
 
 a {
     display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+    gap: 0.85rem;
     max-width: 100%;
     box-sizing: border-box;
-    padding: 0.75rem 1.125rem;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: var(--blue);
-    color: var(--background);
-    font-weight: 700;
+    padding: 0.7rem 1rem;
+    border: 1px solid #ada397;
+    border-radius: 0.55rem;
+    color: var(--ink);
+    font: 500 1rem / 1.5 ui-monospace, monospace;
     text-decoration: none;
 }
 
-a span {
-    font-size: 1.2em;
-    line-height: 1;
-}
-
 a:hover {
-    background: var(--ink);
+    border-color: var(--accent);
+    color: var(--accent);
     text-decoration: underline;
-    text-underline-offset: 0.18em;
+    text-underline-offset: 0.2em;
 }
 
 a:focus-visible {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--accent);
     outline-offset: 4px;
 }
 
-.artwork {
+.trace {
     position: relative;
-    isolation: isolate;
-    aspect-ratio: 1;
-    overflow: hidden;
-    border: 1px solid #717eff;
-    border-radius: 50% 50% 0.75rem 50%;
-    background:
-        radial-gradient(ellipse at 95% 95%, #9caaff 0%, transparent 60%),
-        linear-gradient(145deg, #17208a 0%, #352bff 54%, #6549ff 100%);
+    aspect-ratio: 8 / 5;
+    min-width: 0;
 }
 
-.artwork::before {
-    position: absolute;
-    inset: -30% -45% -20% -45%;
-    transform: translate(-6%, 17%) rotate(-28deg) scaleY(0.75);
-    background: repeating-radial-gradient(
-        ellipse at center,
-        transparent 0 9px,
-        rgb(226 231 255 / 73%) 10px,
-        transparent 11px 17px
-    );
-    content: "";
-}
-
-.artwork::after {
+.trace img,
+.trace canvas {
     position: absolute;
     inset: 0;
-    background:
-        radial-gradient(circle at 36% 34%, #ecedff 0 1.5%, transparent 1.7%),
-        radial-gradient(circle at 36% 34%, #fcf2dd 0%, #b3bbff 8%, #4031ee 14%, transparent 14.3%),
-        linear-gradient(135deg, rgb(18 15 67 / 45%), transparent 60%);
-    content: "";
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 
-@media (max-width: 46rem) {
+.trace img {
+    object-fit: contain;
+}
+
+.trace canvas,
+.trace.is-rendered img {
+    visibility: hidden;
+}
+
+.trace.is-rendered canvas {
+    visibility: visible;
+}
+
+@media (max-width: 47rem) {
+    body {
+        background: radial-gradient(ellipse at 56% 74%, #282523, var(--background) 70%);
+    }
+
     main {
         grid-template-columns: minmax(0, 1fr);
-        gap: clamp(2rem, 7vw, 3rem);
+        gap: clamp(1rem, 5.5vw, 2.75rem);
         padding-block: 3rem;
     }
 
     h1 {
-        font-size: clamp(3rem, 13vw, 6rem);
+        font-size: clamp(2.75rem, 13vw, 5.5rem);
     }
 
-    .artwork {
-        width: min(100%, 19rem);
-        justify-self: end;
+    .trace {
+        width: min(100%, 37rem);
     }
 }
 
 @media (max-width: 18rem) {
-    p::before {
-        display: none;
+    h1 {
+        font-size: clamp(1.75rem, 13.5vw, 2.75rem);
     }
 
     a {
-        gap: 0.4rem;
-        padding-inline: 0.625rem;
+        gap: 0.45rem;
+        padding-inline: 0.65rem;
     }
 }
