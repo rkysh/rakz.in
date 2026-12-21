@@ -28,6 +28,11 @@ const samples = routes.map(route => {
     });
 });
 
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+const revealDuration = 1550;
+const routeDelay = 105;
+const introDuration = revealDuration + routeDelay * (routes.length - 1);
+
 if (context) {
     let width = 0;
     let height = 0;
@@ -36,63 +41,103 @@ if (context) {
     let hovered = -1;
     let pulse = null;
     let fade;
+    let targetX = 0;
+    let targetY = 0;
+    let shiftX = 0;
+    let shiftY = 0;
+    const introStart = performance.now();
 
     function requestDraw() {
         if (!frame) frame = requestAnimationFrame(draw);
     }
 
+    function project(x, y) {
+        const horizontal = Math.min(27, width * 0.032) * shiftX * (0.32 + 0.68 * y);
+        const vertical = 15 * shiftY * (0.45 + 0.55 * y) + 16 * shiftX * (x - 0.5);
+        return [x * width + horizontal, y * height + vertical];
+    }
+
+    function drawRoute(route, index, introElapsed) {
+        const active = index === selected;
+        const highlighted = index === hovered;
+        const color = active ? '#148a7d' : highlighted ? '#298c7f' : '#596764';
+        const reveal = Math.max(0, Math.min(1, (introElapsed - index * routeDelay) / revealDuration));
+
+        if (reveal < 1) {
+            const stroke = context.createLinearGradient(0, 0, width, 0);
+            stroke.addColorStop(Math.max(0, reveal - 0.12), color);
+            stroke.addColorStop(reveal, active ? '#a7c8be' : '#c6cfca');
+            context.strokeStyle = stroke;
+        } else {
+            context.strokeStyle = color;
+        }
+
+        context.lineWidth = active ? 1.9 : highlighted ? 1.45 : 0.85;
+        context.beginPath();
+        context.moveTo(...project(0, samples[index][0]));
+        for (let column = 1; column <= steps; column += 1) {
+            context.lineTo(...project(column / steps, samples[index][column]));
+        }
+        context.stroke();
+
+        context.fillStyle = active ? '#087469' : '#53645e';
+        for (const stop of route.nodes) {
+            const [x, y] = route.points[stop];
+            const [centerX, centerY] = project(x, y);
+            context.globalAlpha = x > reveal ? 0.27 : 1;
+            context.beginPath();
+            context.arc(centerX, centerY, active ? 3.9 : 2.4, 0, Math.PI * 2);
+            context.fill();
+        }
+        context.globalAlpha = 1;
+    }
+
+    function drawPulse(now) {
+        const elapsed = Math.max(0, Math.min(1, (now - pulse.start) / pulse.duration));
+        const progress = pulse.from + (1 - pulse.from) * elapsed;
+        const column = progress * steps;
+        const left = Math.min(steps - 1, Math.floor(column));
+        const segment = samples[selected];
+        const vertical = segment[left] + (segment[left + 1] - segment[left]) * (column - left);
+        const [x, y] = project(progress, vertical);
+
+        const glow = context.createRadialGradient(x, y, 0, x, y, 22);
+        glow.addColorStop(0, 'rgba(20, 167, 136, 0.54)');
+        glow.addColorStop(1, 'rgba(20, 167, 136, 0)');
+        context.fillStyle = glow;
+        context.fillRect(x - 22, y - 22, 44, 44);
+        context.fillStyle = '#006158';
+        context.beginPath();
+        context.arc(x, y, 4.6, 0, Math.PI * 2);
+        context.fill();
+
+        if (elapsed === 1) pulse = null;
+    }
+
     function draw(now) {
         frame = 0;
+        if (!width || !height) return;
+
+        shiftX += (targetX - shiftX) * 0.105;
+        shiftY += (targetY - shiftY) * 0.105;
+        diagram.style.setProperty('--grid-x', (shiftX * -17).toFixed(2) + 'px');
+        diagram.style.setProperty('--grid-y', (shiftY * -10).toFixed(2) + 'px');
+        diagram.style.setProperty('--light-x', (shiftX * 88).toFixed(2) + 'px');
+        diagram.style.setProperty('--light-y', (shiftY * 35).toFixed(2) + 'px');
+
+        const introElapsed = reducedMotion.matches ? introDuration : now - introStart;
         context.clearRect(0, 0, width, height);
         context.lineCap = 'round';
-
-        for (const [index, route] of routes.entries()) {
-            const active = index === selected;
-            const highlighted = index === hovered;
-            context.strokeStyle = active ? '#178479' : highlighted ? '#37867a' : '#64685e';
-            context.lineWidth = active ? 1.85 : highlighted ? 1.45 : 0.85;
-            context.beginPath();
-            context.moveTo(0, samples[index][0] * height);
-            for (let column = 1; column <= steps; column += 1) {
-                context.lineTo(column / steps * width, samples[index][column] * height);
-            }
-            context.stroke();
-
-            context.fillStyle = active ? '#077166' : '#5f615a';
-            for (const stop of route.nodes) {
-                const [x, y] = route.points[stop];
-                context.beginPath();
-                context.arc(x * width, y * height, active ? 3.8 : 2.45, 0, Math.PI * 2);
-                context.fill();
-            }
-        }
-
-        if (pulse) {
-            const elapsed = Math.max(0, Math.min(1, (now - pulse.start) / pulse.duration));
-            const progress = pulse.from + (1 - pulse.from) * elapsed;
-            const column = progress * steps;
-            const left = Math.min(steps - 1, Math.floor(column));
-            const segment = samples[selected];
-            const x = progress * width;
-            const y = (segment[left] + (segment[left + 1] - segment[left]) * (column - left)) * height;
-            const glow = context.createRadialGradient(x, y, 0, x, y, 15);
-            glow.addColorStop(0, 'rgba(17, 128, 111, 0.38)');
-            glow.addColorStop(1, 'rgba(17, 128, 111, 0)');
-            context.fillStyle = glow;
-            context.fillRect(x - 15, y - 15, 30, 30);
-            context.fillStyle = '#00564e';
-            context.beginPath();
-            context.arc(x, y, 4.4, 0, Math.PI * 2);
-            context.fill();
-
-            if (elapsed < 1) requestDraw();
-            else pulse = null;
-        }
+        routes.forEach((route, index) => drawRoute(route, index, introElapsed));
+        if (pulse) drawPulse(now);
 
         context.globalCompositeOperation = 'destination-in';
         context.fillStyle = fade;
         context.fillRect(0, 0, width, height);
         context.globalCompositeOperation = 'source-over';
+
+        const settling = Math.abs(targetX - shiftX) + Math.abs(targetY - shiftY) > 0.002;
+        if (pulse || introElapsed < introDuration || settling) requestDraw();
     }
 
     function resize() {
@@ -115,10 +160,14 @@ if (context) {
 
     function nearestRoute(event) {
         const rect = control.getBoundingClientRect();
-        const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
         const y = (event.clientY - rect.top) / rect.height;
+        const [offsetX] = project(0, y);
+        const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width - offsetX / width));
         const column = Math.round(x * steps);
-        const distances = samples.map(route => Math.abs(route[column] - y));
+        const distances = samples.map(route => {
+            const [, routeY] = project(x, route[column]);
+            return Math.abs(routeY / height - y);
+        });
         return { index: distances.indexOf(Math.min(...distances)), x };
     }
 
@@ -132,11 +181,28 @@ if (context) {
         requestDraw();
     }
 
+    function centerView() {
+        targetX = 0;
+        targetY = 0;
+        requestDraw();
+    }
+
+    addEventListener('pointermove', event => {
+        if (!finePointer.matches || reducedMotion.matches || event.pointerType === 'touch') return;
+        targetX = event.clientX / innerWidth * 2 - 1;
+        targetY = event.clientY / innerHeight * 2 - 1;
+        requestDraw();
+    }, { passive: true });
+
+    document.documentElement.addEventListener('pointerleave', centerView);
+    addEventListener('blur', centerView);
+    finePointer.addEventListener('change', centerView);
+
     control.addEventListener('pointermove', event => {
         if (event.pointerType === 'touch') return;
         hovered = nearestRoute(event).index;
         requestDraw();
-    });
+    }, { passive: true });
 
     control.addEventListener('pointerleave', () => {
         hovered = -1;
@@ -154,7 +220,8 @@ if (context) {
 
     reducedMotion.addEventListener('change', () => {
         pulse = null;
-        requestDraw();
+        shiftX = shiftY = 0;
+        centerView();
     });
 
     control.hidden = false;

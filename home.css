@@ -1,8 +1,8 @@
 :root {
     color-scheme: light;
-    --paper: #f7ead7;
-    --ink: #191b19;
-    --muted: #414542;
+    --paper: #f4f5f1;
+    --ink: #18201e;
+    --muted: #424e4a;
     --teal: #075e57;
     background: var(--paper);
     color: var(--ink);
@@ -12,8 +12,8 @@
 body {
     margin: 0;
     background:
-        radial-gradient(ellipse at 47% 32%, #fff7e9, transparent 66%),
-        linear-gradient(115deg, #f6e6d0, var(--paper) 70%, #f0dfc7);
+        radial-gradient(ellipse at 45% 28%, #fcfdfa, transparent 67%),
+        linear-gradient(135deg, #f7f8f5, var(--paper) 70%, #edf1ed);
 }
 
 main {
@@ -81,12 +81,24 @@ a:focus-visible,
 .diagram::before {
     position: absolute;
     z-index: -1;
-    inset: 0;
+    inset: -2rem;
     background:
-        radial-gradient(circle, rgb(66 71 59 / 26%) 1px, transparent 1.4px) center / 4.5rem 4.5rem,
-        linear-gradient(90deg, rgb(81 79 65 / 10%) 1px, transparent 1px) center / 2.25rem 2.25rem,
-        linear-gradient(0deg, rgb(81 79 65 / 10%) 1px, transparent 1px) center / 2.25rem 2.25rem;
-    mask-image: radial-gradient(ellipse at 50% 48%, black 40%, transparent 77%);
+        radial-gradient(circle, rgb(32 75 66 / 28%) 1px, transparent 1.4px) center / 4.5rem 4.5rem,
+        linear-gradient(90deg, rgb(32 75 66 / 10%) 1px, transparent 1px) center / 2.25rem 2.25rem,
+        linear-gradient(0deg, rgb(32 75 66 / 10%) 1px, transparent 1px) center / 2.25rem 2.25rem;
+    mask-image: radial-gradient(ellipse at 50% 48%, black 37%, transparent 75%);
+    transform: translate3d(var(--grid-x, 0px), var(--grid-y, 0px), 0);
+    content: "";
+}
+
+.diagram::after {
+    position: absolute;
+    z-index: -2;
+    inset: -4.5rem;
+    background:
+        radial-gradient(ellipse at 53% 51%, rgb(62 170 151 / 19%), transparent 37%),
+        radial-gradient(ellipse at 23% 70%, rgb(92 160 153 / 10%), transparent 38%);
+    transform: translate3d(var(--light-x, 0px), var(--light-y, 0px), 0);
     content: "";
 }
 
