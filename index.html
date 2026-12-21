@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Personal homepage of Rakesh Krishnan, software engineer.">
-    <meta name="theme-color" content="#151516">
+    <meta name="theme-color" content="#f7ead7">
     <title>Rakesh Krishnan · Software Engineer</title>
     <link rel="stylesheet" href="./home.css">
     <script type="module" src="./trace.js"></script>
@@ -12,15 +12,17 @@
 <body>
     <main>
         <div class="intro">
-            <h1><span>Rakesh</span> <span>Krishnan</span></h1>
+            <h1>Rakesh Krishnan</h1>
             <p>Software Engineer</p>
             <a href="https://in.linkedin.com/in/rakeshz">
                 LinkedIn <span aria-hidden="true">↗</span>
             </a>
         </div>
-        <div class="trace" aria-hidden="true">
-            <img src="./request-trace.png" width="960" height="600" alt="">
-            <canvas></canvas>
+        <div class="diagram">
+            <img src="./request-trace.png" width="1440" height="320" alt="">
+            <button type="button" class="diagram-control" aria-label="Send a pulse along a route" hidden>
+                <canvas aria-hidden="true"></canvas>
+            </button>
         </div>
     </main>
 </body>
