@@ -1,202 +1,165 @@
-const stage = document.querySelector('.trace');
-const canvas = stage.querySelector('canvas');
+const diagram = document.querySelector('.diagram');
+const control = diagram.querySelector('.diagram-control');
+const canvas = control.querySelector('canvas');
+const context = canvas.getContext('2d');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const flightDuration = 3600;
-let loading = false;
 
-async function start() {
-    if (loading || reducedMotion.matches) return;
-    loading = true;
-    reducedMotion.removeEventListener('change', start);
+const routes = [
+    { points: [[0, .37], [.17, .37], [.22, .24], [.45, .24], [.49, .34], [.55, .34], [.61, .21], [.75, .21], [.81, .31], [.87, .31], [.92, .16], [1, .16]], nodes: [3, 7, 9] },
+    { points: [[0, .45], [.12, .45], [.16, .51], [.22, .51], [.28, .35], [.44, .35], [.49, .34], [.55, .34], [.61, .41], [.82, .41], [.88, .24], [1, .24]], nodes: [3, 5, 9] },
+    { points: [[0, .60], [.26, .60], [.32, .51], [.39, .51], [.45, .34], [.55, .34], [.61, .41], [.82, .41], [.88, .24], [1, .24]], nodes: [1, 3, 5, 7] },
+    { points: [[0, .68], [.18, .68], [.23, .77], [.30, .77], [.36, .57], [.58, .57], [.64, .68], [.73, .68], [.78, .57], [1, .57]], nodes: [3, 5, 7, 8] },
+    { points: [[0, .73], [.13, .73], [.19, .83], [.33, .83], [.39, .72], [.58, .72], [.64, .83], [.72, .83], [.78, .66], [.88, .66], [.94, .48], [1, .48]], nodes: [3, 5, 7, 9] },
+    { points: [[0, .84], [.19, .84], [.23, .91], [.77, .91], [.82, .78], [.90, .78], [.95, .70], [1, .70]], nodes: [2, 3, 5] },
+];
 
-    const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
-    if (!context) return;
-
-    try {
-        const three = await import('https://cdn.jsdelivr.net/npm/three@0.183.2/build/three.module.min.js');
-        createTrace(three, context);
-    } catch (error) {
-        console.warn('The request trace is using its still image.', error);
-    }
-}
-
-function createTrace(three, context) {
-    const scene = new three.Scene();
-    const camera = new three.OrthographicCamera(-4, 4, 2.5, -2.5, 0.1, 50);
-    camera.position.set(0.4, 2.7, 13);
-    camera.lookAt(0, 0, 0);
-
-    const renderer = new three.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
-    renderer.setClearColor(0x000000, 0);
-    const diagram = new three.Group();
-    scene.add(diagram);
-
-    const centers = [
-        new three.Vector3(-2.11, 0.18, 0.1),
-        new three.Vector3(-0.7, -0.22, 0.03),
-        new three.Vector3(0.7, -0.04, -0.03),
-        new three.Vector3(2.11, -0.48, -0.1),
-    ];
-    const plateShape = new three.PlaneGeometry(1.7, 3.42);
-    const plateMaterial = new three.MeshBasicMaterial({
-        color: 0xcdd5df,
-        side: three.DoubleSide,
-        transparent: true,
-        opacity: 0.075,
-        depthWrite: false,
+const mainRoute = 2;
+const steps = 200;
+const samples = routes.map(route => {
+    let segment = 0;
+    return Array.from({ length: steps + 1 }, (_, index) => {
+        const x = index / steps;
+        while (x > route.points[segment + 1][0]) segment += 1;
+        const [startX, startY] = route.points[segment];
+        const [endX, endY] = route.points[segment + 1];
+        const progress = (x - startX) / (endX - startX);
+        const easing = progress * progress * (3 - 2 * progress);
+        return startY + (endY - startY) * easing;
     });
-    const edgeShape = new three.EdgesGeometry(plateShape);
-    const edgeMaterial = new three.LineBasicMaterial({
-        color: 0x9d9a97,
-        transparent: true,
-        opacity: 0.38,
-        depthWrite: false,
-    });
+});
 
-    for (const center of centers) {
-        const plate = new three.Mesh(plateShape, plateMaterial);
-        plate.position.set(center.x, center.y + 0.14, center.z);
-        plate.rotation.y = 0.82;
-        plate.add(new three.LineSegments(edgeShape, edgeMaterial));
-        diagram.add(plate);
-    }
-
-    const entry = new three.Vector3(-3.55, 0.19, 0.24);
-    const exit = new three.Vector3(3.55, -0.57, 0.17);
-    const socketShape = new three.SphereGeometry(0.047, 16, 10);
-    const socketMaterial = new three.MeshBasicMaterial({ color: 0xaaa6a2 });
-    const endpointMaterial = new three.MeshBasicMaterial({ color: 0xffecd1 });
-
-    for (const end of [entry, exit]) {
-        const socket = new three.Mesh(socketShape, endpointMaterial);
-        socket.position.copy(end);
-        socket.scale.setScalar(1.38);
-        diagram.add(socket);
-    }
-
-    let activeRoute;
-    for (const lane of [0.91, 0, -0.9]) {
-        const stops = centers.map(center => new three.Vector3(center.x, center.y + lane, center.z));
-        const route = new three.CatmullRomCurve3([entry, ...stops, exit]);
-        const active = lane === 0;
-        const stroke = new three.Mesh(
-            new three.TubeGeometry(route, 96, active ? 0.0115 : 0.007, 6, false),
-            new three.MeshBasicMaterial({ color: active ? 0xe7ad71 : 0x777572 })
-        );
-        diagram.add(stroke);
-        for (const stop of stops) {
-            const socket = new three.Mesh(socketShape, socketMaterial);
-            socket.position.copy(stop);
-            diagram.add(socket);
-        }
-        if (active) activeRoute = route;
-    }
-
-    const glowSurface = document.createElement('canvas');
-    glowSurface.width = glowSurface.height = 64;
-    const glowContext = glowSurface.getContext('2d');
-    const gradient = glowContext.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gradient.addColorStop(0, 'rgba(255, 169, 85, 0.58)');
-    gradient.addColorStop(0.26, 'rgba(255, 165, 72, 0.3)');
-    gradient.addColorStop(1, 'rgba(255, 143, 45, 0)');
-    glowContext.fillStyle = gradient;
-    glowContext.fillRect(0, 0, 64, 64);
-
-    const glowTexture = new three.CanvasTexture(glowSurface);
-    glowTexture.colorSpace = three.SRGBColorSpace;
-    const pulse = new three.Mesh(
-        new three.CapsuleGeometry(0.058, 0.22, 5, 12),
-        new three.MeshBasicMaterial({ color: 0xffcb89 })
-    );
-    const glow = new three.Sprite(new three.SpriteMaterial({ map: glowTexture, depthWrite: false }));
-    glow.scale.setScalar(1.12);
-    diagram.add(pulse, glow);
-
-    const pointer = new three.Vector2();
-    const vertical = new three.Vector3(0, 1, 0);
-    let flightStart = performance.now();
+if (context) {
+    let width = 0;
+    let height = 0;
     let frame = 0;
+    let selected = mainRoute;
+    let hovered = -1;
+    let pulse = null;
+    let fade;
 
-    function schedule() {
-        if (!frame && !reducedMotion.matches && !context.isContextLost()) {
-            frame = requestAnimationFrame(draw);
-        }
+    function requestDraw() {
+        if (!frame) frame = requestAnimationFrame(draw);
     }
 
     function draw(now) {
         frame = 0;
-        const elapsed = Math.min(1, Math.max(0, (now - flightStart) / flightDuration));
-        const rotationX = -pointer.y * 0.085;
-        const rotationY = pointer.x * 0.15;
-        diagram.rotation.x = three.MathUtils.lerp(diagram.rotation.x, rotationX, 0.12);
-        diagram.rotation.y = three.MathUtils.lerp(diagram.rotation.y, rotationY, 0.12);
+        context.clearRect(0, 0, width, height);
+        context.lineCap = 'round';
 
-        activeRoute.getPointAt(elapsed, pulse.position);
-        pulse.quaternion.setFromUnitVectors(vertical, activeRoute.getTangentAt(elapsed));
-        pulse.scale.setScalar(three.MathUtils.lerp(1, 0.22, three.MathUtils.smoothstep(elapsed, 0.91, 1)));
-        glow.position.copy(pulse.position);
+        for (const [index, route] of routes.entries()) {
+            const active = index === selected;
+            const highlighted = index === hovered;
+            context.strokeStyle = active ? '#178479' : highlighted ? '#37867a' : '#64685e';
+            context.lineWidth = active ? 1.85 : highlighted ? 1.45 : 0.85;
+            context.beginPath();
+            context.moveTo(0, samples[index][0] * height);
+            for (let column = 1; column <= steps; column += 1) {
+                context.lineTo(column / steps * width, samples[index][column] * height);
+            }
+            context.stroke();
 
-        renderer.render(scene, camera);
-        stage.classList.add('is-rendered');
+            context.fillStyle = active ? '#077166' : '#5f615a';
+            for (const stop of route.nodes) {
+                const [x, y] = route.points[stop];
+                context.beginPath();
+                context.arc(x * width, y * height, active ? 3.8 : 2.45, 0, Math.PI * 2);
+                context.fill();
+            }
+        }
 
-        const settling = Math.abs(diagram.rotation.x - rotationX) + Math.abs(diagram.rotation.y - rotationY) > 0.001;
-        if (elapsed < 1 || settling) schedule();
+        if (pulse) {
+            const elapsed = Math.max(0, Math.min(1, (now - pulse.start) / pulse.duration));
+            const progress = pulse.from + (1 - pulse.from) * elapsed;
+            const column = progress * steps;
+            const left = Math.min(steps - 1, Math.floor(column));
+            const segment = samples[selected];
+            const x = progress * width;
+            const y = (segment[left] + (segment[left + 1] - segment[left]) * (column - left)) * height;
+            const glow = context.createRadialGradient(x, y, 0, x, y, 15);
+            glow.addColorStop(0, 'rgba(17, 128, 111, 0.38)');
+            glow.addColorStop(1, 'rgba(17, 128, 111, 0)');
+            context.fillStyle = glow;
+            context.fillRect(x - 15, y - 15, 30, 30);
+            context.fillStyle = '#00564e';
+            context.beginPath();
+            context.arc(x, y, 4.4, 0, Math.PI * 2);
+            context.fill();
+
+            if (elapsed < 1) requestDraw();
+            else pulse = null;
+        }
+
+        context.globalCompositeOperation = 'destination-in';
+        context.fillStyle = fade;
+        context.fillRect(0, 0, width, height);
+        context.globalCompositeOperation = 'source-over';
     }
 
     function resize() {
-        const { clientWidth: width, clientHeight: height } = stage;
+        width = diagram.clientWidth;
+        height = diagram.clientHeight;
         if (!width || !height) return;
-        const aspect = width / height;
-        const halfHeight = Math.max(2.33, 3.99 / aspect);
-        camera.left = -halfHeight * aspect;
-        camera.right = halfHeight * aspect;
-        camera.top = halfHeight;
-        camera.bottom = -halfHeight;
-        camera.updateProjectionMatrix();
-        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-        renderer.setSize(width, height, false);
-        schedule();
+
+        const density = Math.min(devicePixelRatio, 2);
+        canvas.width = Math.round(width * density);
+        canvas.height = Math.round(height * density);
+        context.setTransform(density, 0, 0, density, 0, 0);
+
+        fade = context.createLinearGradient(0, 0, width, 0);
+        fade.addColorStop(0, 'transparent');
+        fade.addColorStop(0.10, 'black');
+        fade.addColorStop(0.90, 'black');
+        fade.addColorStop(1, 'transparent');
+        requestDraw();
     }
 
-    function updateMotion() {
-        cancelAnimationFrame(frame);
-        frame = 0;
-        pointer.set(0, 0);
-        stage.classList.remove('is-rendered');
-        if (reducedMotion.matches) return;
-        flightStart = performance.now();
-        resize();
+    function nearestRoute(event) {
+        const rect = control.getBoundingClientRect();
+        const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+        const y = (event.clientY - rect.top) / rect.height;
+        const column = Math.round(x * steps);
+        const distances = samples.map(route => Math.abs(route[column] - y));
+        return { index: distances.indexOf(Math.min(...distances)), x };
     }
 
-    stage.addEventListener('pointerenter', event => {
-        if (event.pointerType === 'touch' || reducedMotion.matches) return;
-        flightStart = performance.now();
-        schedule();
-    }, { passive: true });
+    function sendPulse(route, from = 0.04) {
+        selected = route;
+        pulse = reducedMotion.matches ? null : {
+            from,
+            start: performance.now(),
+            duration: Math.max(420, 3300 * (1 - from)),
+        };
+        requestDraw();
+    }
 
-    stage.addEventListener('pointermove', event => {
-        if (event.pointerType === 'touch' || reducedMotion.matches) return;
-        const bounds = stage.getBoundingClientRect();
-        pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1,
-            (event.clientY - bounds.top) / bounds.height * 2 - 1);
-        schedule();
-    }, { passive: true });
-
-    stage.addEventListener('pointerleave', () => {
-        pointer.set(0, 0);
-        schedule();
+    control.addEventListener('pointermove', event => {
+        if (event.pointerType === 'touch') return;
+        hovered = nearestRoute(event).index;
+        requestDraw();
     });
 
-    canvas.addEventListener('webglcontextlost', () => {
-        cancelAnimationFrame(frame);
-        frame = 0;
-        stage.classList.remove('is-rendered');
+    control.addEventListener('pointerleave', () => {
+        hovered = -1;
+        requestDraw();
     });
-    canvas.addEventListener('webglcontextrestored', updateMotion);
-    reducedMotion.addEventListener('change', updateMotion);
-    new ResizeObserver(resize).observe(stage);
+
+    control.addEventListener('click', event => {
+        if (event.detail === 0) {
+            sendPulse((selected + 1) % routes.length);
+            return;
+        }
+        const route = nearestRoute(event);
+        sendPulse(route.index, Math.min(route.x, 0.85));
+    });
+
+    reducedMotion.addEventListener('change', () => {
+        pulse = null;
+        requestDraw();
+    });
+
+    control.hidden = false;
     resize();
+    diagram.classList.add('is-live');
+    new ResizeObserver(resize).observe(diagram);
+    sendPulse(mainRoute);
 }
-
-reducedMotion.addEventListener('change', start);
-start();
