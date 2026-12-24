@@ -1,29 +1,235 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Personal homepage of Rakesh Krishnan, software engineer.">
-    <meta name="theme-color" content="#f4f5f1">
-    <title>Rakesh Krishnan · Software Engineer</title>
-    <link rel="stylesheet" href="./home.css">
-    <script type="module" src="./trace.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rakesh Krishnan — Software Engineer</title>
+  <meta name="description" content="Rakesh Krishnan, Software Engineer.">
+  <script>
+    try {
+      const theme = localStorage.getItem("theme");
+      if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+    } catch {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f7f7f5, #0b0e11);
+      --fg: light-dark(#111618, #f1f5f9);
+      --muted: light-dark(#5b6568, #94a3b8);
+      --accent: light-dark(#0f766e, #14b8a6);
+      --glow: light-dark(#0f766e47, #14b8a673);
+      --border: light-dark(#1116181f, #f1f5f91f);
+      --surface: light-dark(#ffffffa6, #ffffff0a);
+      --hover: light-dark(#0f766e14, #14b8a61f);
+      --grid: light-dark(#11161814, #f1f5f912);
+      --trace: light-dark(#11161824, #f1f5f924);
+      --node: light-dark(#6c777b, #475569);
+      --mono: "JetBrains Mono", monospace;
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Inter", system-ui, sans-serif;
+    }
+    .dot-grid {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(var(--grid) 1px, transparent 1px) 0 0 / 28px 28px;
+      pointer-events: none;
+    }
+    .page {
+      position: relative;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    header, main {
+      width: 100%;
+      max-width: 960px;
+      margin-inline: auto;
+      padding-inline: clamp(1.5rem, 5vw, 3rem);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-block: 1.5rem;
+    }
+    .domain {
+      font: 500 .85rem var(--mono);
+      color: var(--muted);
+      letter-spacing: .04em;
+    }
+    .theme-toggle, .cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      transition: color .2s ease, border-color .2s ease, background-color .2s ease;
+    }
+    .theme-toggle {
+      width: 36px;
+      height: 36px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .theme-toggle[hidden] { display: none; }
+    .theme-toggle:hover, .cta:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--hover);
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .theme-toggle svg { width: 16px; height: 16px; }
+    .sun { display: none; }
+    :root[data-theme="dark"] .sun { display: block; }
+    :root[data-theme="dark"] .moon { display: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .sun { display: block; }
+      :root:not([data-theme="light"]) .moon { display: none; }
+    }
+    main { padding-block: clamp(3rem, 10vh, 7rem) 2rem; }
+    .role {
+      margin: 0 0 .9rem;
+      font: 500 .78rem var(--mono);
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      color: var(--accent);
+    }
+    h1 {
+      margin: 0 0 1.8rem;
+      font-size: clamp(2.4rem, 7vw, 4.25rem);
+      letter-spacing: -.025em;
+      word-spacing: .08em;
+      line-height: 1.08;
+      overflow-wrap: anywhere;
+    }
+    .cta {
+      gap: .5rem;
+      padding: .65rem 1.2rem;
+      color: var(--fg);
+      font-size: .92rem;
+      font-weight: 500;
+      text-decoration: none;
+    }
+    .graphic-wrap {
+      margin-top: auto;
+      padding-top: 2rem;
+      overflow: hidden;
+      mask-image: linear-gradient(transparent, black 35%);
+    }
+    .circuit { display: block; width: 100%; height: clamp(200px, 32vh, 300px); }
+    .routes, .signal, .pulse {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .routes { stroke: var(--trace); stroke-width: 1.4; }
+    .signal, .pulse { stroke: var(--accent); filter: drop-shadow(0 0 6px var(--glow)); }
+    .signal { stroke-width: 2; }
+    .pulse {
+      stroke-width: 2.6;
+      stroke-dasharray: 7 100;
+      animation: signal 4.8s linear both;
+    }
+    .nodes { fill: var(--node); }
+    .active-nodes { fill: var(--accent); filter: drop-shadow(0 0 8px var(--glow)); }
+    @keyframes signal {
+      from { stroke-dashoffset: 7; }
+      to { stroke-dashoffset: -100; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pulse { display: none; }
+      .cta, .theme-toggle { transition: none; }
+    }
+  </style>
 </head>
 <body>
+  <div class="dot-grid" aria-hidden="true"></div>
+  <div class="page">
+    <header>
+      <span class="domain">rakz.in</span>
+      <button class="theme-toggle" type="button" aria-label="Switch color theme" hidden>
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"/>
+          <path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.22 4.22l1.42 1.42m12.72 12.72 1.42 1.42m0-15.56-1.42 1.42M5.64 18.36l-1.42 1.42"/>
+        </svg>
+      </button>
+    </header>
     <main>
-        <div class="intro">
-            <h1>Rakesh Krishnan</h1>
-            <p>Software Engineer</p>
-            <a href="https://in.linkedin.com/in/rakeshz">
-                LinkedIn <span aria-hidden="true">↗</span>
-            </a>
-        </div>
-        <div class="diagram">
-            <img src="./request-trace.png" width="1440" height="320" alt="">
-            <button type="button" class="diagram-control" aria-label="Send a pulse along a route" hidden>
-                <canvas aria-hidden="true"></canvas>
-            </button>
-        </div>
+      <p class="role">Software Engineer</p>
+      <h1>Rakesh Krishnan</h1>
+      <a class="cta" href="https://in.linkedin.com/in/rakeshz" target="_blank" rel="noopener noreferrer">
+        LinkedIn <span aria-hidden="true">↗</span>
+      </a>
     </main>
+    <div class="graphic-wrap" aria-hidden="true">
+      <svg class="circuit" viewBox="0 0 1200 280" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <path id="signal-path" pathLength="100" d="M-20,175 L240,175 L290,125 L430,125 L475,80 L610,80 L665,135 L910,135 L965,80 L1220,80"/>
+        </defs>
+        <g class="routes">
+          <path d="M-20,60 L220,60 L260,100 L440,100 L480,60 L780,60 L820,100 L1220,100"/>
+          <path d="M-20,120 L140,120 L180,160 L340,160 L380,120 L620,120 L660,160 L920,160 L960,120 L1220,120"/>
+          <path d="M-20,210 L180,210 L220,245 L490,245 L530,210 L740,210 L780,245 L1030,245 L1070,210 L1220,210"/>
+          <path d="M-20,250 L110,250 L150,210 M880,60 L920,25 L1220,25"/>
+        </g>
+        <use class="signal" href="#signal-path"/>
+        <use class="pulse" href="#signal-path"/>
+        <g class="nodes">
+          <circle cx="220" cy="60" r="3.5"/><circle cx="480" cy="60" r="3.5"/><circle cx="780" cy="60" r="3.5"/>
+          <circle cx="180" cy="160" r="3.5"/><circle cx="380" cy="120" r="3.5"/><circle cx="660" cy="160" r="3.5"/>
+          <circle cx="920" cy="160" r="3.5"/><circle cx="220" cy="245" r="3.5"/><circle cx="530" cy="210" r="3.5"/>
+          <circle cx="780" cy="245" r="3.5"/>
+        </g>
+        <g class="active-nodes">
+          <circle cx="240" cy="175" r="4.5"/><circle cx="430" cy="125" r="4.5"/><circle cx="610" cy="80" r="4.5"/>
+          <circle cx="910" cy="135" r="5"/><circle cx="965" cy="80" r="4.5"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <script>
+    const root = document.documentElement;
+    const toggle = document.querySelector(".theme-toggle");
+    const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+
+    function currentTheme() {
+      return root.dataset.theme || (systemTheme.matches ? "dark" : "light");
+    }
+
+    function updateLabel() {
+      toggle.setAttribute("aria-label", currentTheme() === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    }
+
+    toggle.addEventListener("click", () => {
+      const next = currentTheme() === "dark" ? "light" : "dark";
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem("theme", next);
+      } catch {}
+      updateLabel();
+    });
+
+    systemTheme.addEventListener("change", updateLabel);
+    updateLabel();
+    toggle.hidden = false;
+  </script>
 </body>
 </html>
