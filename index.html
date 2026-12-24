@@ -125,37 +125,81 @@
       font-weight: 500;
       text-decoration: none;
     }
-    .graphic-wrap {
+.diagram {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-width: 0;
+}
+
+.diagram::before {
+    position: absolute;
+    z-index: -1;
+    inset: -2rem;
+    background:
+        radial-gradient(circle, rgb(32 75 66 / 28%) 1px, transparent 1.4px) center / 4.5rem 4.5rem,
+        linear-gradient(90deg, rgb(32 75 66 / 10%) 1px, transparent 1px) center / 2.25rem 2.25rem,
+        linear-gradient(0deg, rgb(32 75 66 / 10%) 1px, transparent 1px) center / 2.25rem 2.25rem;
+    mask-image: radial-gradient(ellipse at 50% 48%, black 37%, transparent 75%);
+    transform: translate3d(var(--grid-x, 0px), var(--grid-y, 0px), 0);
+    content: "";
+}
+
+.diagram::after {
+    position: absolute;
+    z-index: -2;
+    inset: -4.5rem;
+    background:
+        radial-gradient(ellipse at 53% 51%, rgb(62 170 151 / 19%), transparent 37%),
+        radial-gradient(ellipse at 23% 70%, rgb(92 160 153 / 10%), transparent 38%);
+    transform: translate3d(var(--light-x, 0px), var(--light-y, 0px), 0);
+    content: "";
+}
+
+.diagram img,
+.diagram-control,
+.diagram canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.diagram img {
+    object-fit: fill;
+    pointer-events: none;
+}
+
+.diagram-control {
+    box-sizing: border-box;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.diagram-control:focus-visible {
+    outline-offset: -0.55rem;
+}
+
+.diagram.is-live img {
+    visibility: hidden;
+}
+
+
+    .diagram {
+      width: 100%;
+      height: clamp(14rem, 37svh, 24rem);
       margin-top: auto;
-      padding-top: 2rem;
-      overflow: hidden;
-      mask-image: linear-gradient(transparent, black 35%);
     }
-    .circuit { display: block; width: 100%; height: clamp(200px, 32vh, 300px); }
-    .routes, .signal, .pulse {
-      fill: none;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .routes { stroke: var(--trace); stroke-width: 1.4; }
-    .signal, .pulse { stroke: var(--accent); filter: drop-shadow(0 0 6px var(--glow)); }
-    .signal { stroke-width: 2; }
-    .pulse {
-      stroke-width: 2.6;
-      stroke-dasharray: 7 100;
-      animation: signal 4.8s linear both;
-    }
-    .nodes { fill: var(--node); }
-    .active-nodes { fill: var(--accent); filter: drop-shadow(0 0 8px var(--glow)); }
-    @keyframes signal {
-      from { stroke-dashoffset: 7; }
-      to { stroke-dashoffset: -100; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .pulse { display: none; }
-      .cta, .theme-toggle { transition: none; }
+
+    .diagram-control:focus-visible { outline: 2px solid var(--accent); }
+    :root[data-theme="dark"] .diagram :is(canvas, img) { filter: brightness(1.65); }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .diagram :is(canvas, img) { filter: brightness(1.65); }
     }
   </style>
+  <script type="module" src="./trace.js"></script>
 </head>
 <body>
   <div class="dot-grid" aria-hidden="true"></div>
@@ -179,30 +223,11 @@
         LinkedIn <span aria-hidden="true">↗</span>
       </a>
     </main>
-    <div class="graphic-wrap" aria-hidden="true">
-      <svg class="circuit" viewBox="0 0 1200 280" preserveAspectRatio="xMidYMax slice">
-        <defs>
-          <path id="signal-path" pathLength="100" d="M-20,175 L240,175 L290,125 L430,125 L475,80 L610,80 L665,135 L910,135 L965,80 L1220,80"/>
-        </defs>
-        <g class="routes">
-          <path d="M-20,60 L220,60 L260,100 L440,100 L480,60 L780,60 L820,100 L1220,100"/>
-          <path d="M-20,120 L140,120 L180,160 L340,160 L380,120 L620,120 L660,160 L920,160 L960,120 L1220,120"/>
-          <path d="M-20,210 L180,210 L220,245 L490,245 L530,210 L740,210 L780,245 L1030,245 L1070,210 L1220,210"/>
-          <path d="M-20,250 L110,250 L150,210 M880,60 L920,25 L1220,25"/>
-        </g>
-        <use class="signal" href="#signal-path"/>
-        <use class="pulse" href="#signal-path"/>
-        <g class="nodes">
-          <circle cx="220" cy="60" r="3.5"/><circle cx="480" cy="60" r="3.5"/><circle cx="780" cy="60" r="3.5"/>
-          <circle cx="180" cy="160" r="3.5"/><circle cx="380" cy="120" r="3.5"/><circle cx="660" cy="160" r="3.5"/>
-          <circle cx="920" cy="160" r="3.5"/><circle cx="220" cy="245" r="3.5"/><circle cx="530" cy="210" r="3.5"/>
-          <circle cx="780" cy="245" r="3.5"/>
-        </g>
-        <g class="active-nodes">
-          <circle cx="240" cy="175" r="4.5"/><circle cx="430" cy="125" r="4.5"/><circle cx="610" cy="80" r="4.5"/>
-          <circle cx="910" cy="135" r="5"/><circle cx="965" cy="80" r="4.5"/>
-        </g>
-      </svg>
+    <div class="diagram">
+        <img src="./request-trace.png" width="1440" height="320" alt="">
+        <button type="button" class="diagram-control" aria-label="Send a pulse along a route" hidden>
+            <canvas aria-hidden="true"></canvas>
+        </button>
     </div>
   </div>
   <script>
