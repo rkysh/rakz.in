@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="./rk.svg" type="image/svg+xml">
   <title>Rakesh Krishnan — Software Engineer</title>
   <meta name="description" content="Rakesh Krishnan, Software Engineer.">
   <script>
@@ -51,7 +52,6 @@
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
     }
     header, main {
       width: 100%;
@@ -66,6 +66,9 @@
       padding-block: 1.5rem;
     }
     .domain {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
       font: 500 .85rem var(--mono);
       color: var(--muted);
       letter-spacing: .04em;
@@ -81,8 +84,8 @@
       transition: color .2s ease, border-color .2s ease, background-color .2s ease;
     }
     .theme-toggle {
-      width: 36px;
-      height: 36px;
+      width: 42px;
+      height: 42px;
       color: var(--muted);
       cursor: pointer;
     }
@@ -101,7 +104,10 @@
       :root:not([data-theme="light"]) .sun { display: block; }
       :root:not([data-theme="light"]) .moon { display: none; }
     }
-    main { padding-block: clamp(3rem, 10vh, 7rem) 2rem; }
+    main {
+      margin-block: auto;
+      padding-block: clamp(2rem, 6svh, 5rem) 1.5rem;
+    }
     .role {
       margin: 0 0 .9rem;
       font: 500 .78rem var(--mono);
@@ -111,89 +117,76 @@
     }
     h1 {
       margin: 0 0 1.8rem;
-      font-size: clamp(2.4rem, 7vw, 4.25rem);
-      letter-spacing: -.025em;
-      word-spacing: .08em;
+      font-size: clamp(2.4rem, 7vw, 4.85rem);
+      letter-spacing: -.045em;
+      word-spacing: .04em;
       line-height: 1.08;
       overflow-wrap: anywhere;
     }
     .cta {
       gap: .5rem;
-      padding: .65rem 1.2rem;
+      padding: .76rem 1.3rem;
       color: var(--fg);
       font-size: .92rem;
       font-weight: 500;
       text-decoration: none;
     }
-.diagram {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    min-width: 0;
-}
-
-.diagram::after {
-    position: absolute;
-    z-index: -2;
-    inset: -4.5rem;
-    background:
-        radial-gradient(ellipse at 53% 51%, rgb(62 170 151 / 19%), transparent 37%),
-        radial-gradient(ellipse at 23% 70%, rgb(92 160 153 / 10%), transparent 38%);
-    transform: translate3d(var(--light-x, 0px), var(--light-y, 0px), 0);
-    content: "";
-}
-
-.diagram img,
-.diagram-control,
-.diagram canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-}
-
-.diagram img {
-    object-fit: fill;
-    pointer-events: none;
-}
-
-.diagram-control {
-    box-sizing: border-box;
-    border: 0;
-    padding: 0;
-    background: transparent;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.diagram-control:focus-visible {
-    outline-offset: -0.55rem;
-}
-
-.diagram.is-live img {
-    visibility: hidden;
-}
-
-
+    .cta span { transition: transform .2s ease; }
+    .cta:is(:hover, :focus-visible) span { transform: translate(2px, -2px); }
     .diagram {
-      width: 100%;
-      height: clamp(14rem, 37svh, 24rem);
-      margin-top: auto;
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      height: clamp(14rem, 40svh, 28rem);
     }
-
-    .diagram-control:focus-visible { outline: 2px solid var(--accent); }
+    .diagram::after {
+      position: absolute;
+      z-index: -1;
+      inset: 0 -6rem -5rem;
+      background: radial-gradient(ellipse at 50% 52%, rgb(62 170 151 / 18%), transparent 56%);
+      transform: translate3d(var(--light-x, 0px), var(--light-y, 0px), 0);
+      mask-image: linear-gradient(transparent, black 32%);
+      content: "";
+    }
+    .diagram img, .diagram-control, .diagram canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .diagram.is-live img { visibility: hidden; }
+    .diagram-control {
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .diagram-control:focus-visible { outline-offset: -.55rem; }
+    @media (prefers-reduced-motion: no-preference) {
+      body { transition: background-color .36s ease, color .36s ease; }
+      .diagram :is(canvas, img) { transition: filter .36s ease; }
+      .theme-toggle svg { animation: rise .32s ease-out; }
+      @keyframes rise {
+        from { opacity: 0; transform: rotate(-45deg) scale(.65); }
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .theme-toggle, .cta, .cta span { transition: none; }
+      .cta:is(:hover, :focus-visible) span { transform: none; }
+    }
     :root[data-theme="dark"] .diagram :is(canvas, img) { filter: brightness(1.65); }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) .diagram :is(canvas, img) { filter: brightness(1.65); }
     }
   </style>
-  <script type="module" src="./trace.js"></script>
+  <script type="module" src="./trace.js?v=2"></script>
 </head>
 <body>
   <div class="dot-grid" aria-hidden="true"></div>
   <div class="page">
     <header>
-      <span class="domain">rakz.in</span>
+      <span class="domain"><img src="./rk.svg" width="34" height="34" alt="">rakz.in</span>
       <button class="theme-toggle" type="button" aria-label="Switch color theme" hidden>
         <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
